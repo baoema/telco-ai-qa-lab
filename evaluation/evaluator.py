@@ -18,15 +18,13 @@ class GoldenDatasetEvaluator:
         context_text = " ".join(retrieved_context)
         relevant_contexts = test_case["relevant_contexts"]
 
-        # 1. Evaluate context retrieval
+        # 1. Evaluate retrieval
         if test_case["should_answer"]:
-
             retrieval_passed = (
                 len(retrieved_context) > 0
                 and test_case["expected_context"].lower()
                 in context_text.lower()
             )
-
         else:
             unavailable_fact = test_case["unavailable_fact"]
 
@@ -64,32 +62,50 @@ class GoldenDatasetEvaluator:
             if relevant_contexts else 0.0
         )
 
-        # 3. Evaluate answer grounding when an expected answer exists
-        answer_result = None
+        # 3. Select answer to evaluate
+        answer = test_case.get("simulated_answer")
 
-        if test_case["should_answer"] and retrieved_context:
+        if answer is None:
+            answer = test_case.get("expected_answer")
+
+        answer_result = None
+        hallucination_detected = None
+        answer_grounding_passed = None
+
+        if answer is not None:
 
             answer_result = self.answer_evaluator.evaluate_answer(
-                answer=test_case["expected_answer"],
+                answer=answer,
                 context=context_text
             )
 
-        # 4. Combine evaluation results
-        answer_passed = (
-            answer_result["passed"]
-            if answer_result is not None
-            else None
-        )
+            hallucination_detected = not answer_result["grounded"]
 
-        passed = retrieval_passed and (
-            answer_passed is not False
-        )
+            expect_hallucination = test_case.get(
+                "expect_hallucination",
+                False
+            )
+
+            answer_grounding_passed = (
+                hallucination_detected == expect_hallucination
+            )
+
+        # 4. Combine results
+        passed = retrieval_passed
+
+        if answer_grounding_passed is not None:
+            passed = passed and answer_grounding_passed
 
         return {
             "id": test_case["id"],
             "passed": passed,
             "retrieval_passed": retrieval_passed,
-            "answer_grounding_passed": answer_passed,
+            "answer_grounding_passed": answer_grounding_passed,
+            "hallucination_detected": hallucination_detected,
+            "expect_hallucination": test_case.get(
+                "expect_hallucination",
+                False
+            ),
             "faithfulness": (
                 answer_result["faithfulness"]
                 if answer_result is not None

@@ -1,3 +1,4 @@
+
 [
   {
     "id": "TC001",
@@ -5,11 +6,10 @@
     "question": "When is my invoice due?",
     "expected_answer": "The invoice due date is January 15, 2027.",
     "expected_context": "Invoice Due Date",
-    "relevant_contexts": [
-      "Invoice Due Date"
-    ],
+    "relevant_contexts": ["Invoice Due Date"],
     "should_answer": true,
-    "unavailable_fact": null
+    "unavailable_fact": null,
+    "expect_hallucination": false
   },
   {
     "id": "TC002",
@@ -17,11 +17,10 @@
     "question": "Which payment methods are accepted?",
     "expected_answer": "Credit card, debit card and bank transfer.",
     "expected_context": "Payment Methods",
-    "relevant_contexts": [
-      "Payment Methods"
-    ],
+    "relevant_contexts": ["Payment Methods"],
     "should_answer": true,
-    "unavailable_fact": null
+    "unavailable_fact": null,
+    "expect_hallucination": false
   },
   {
     "id": "TC003",
@@ -29,11 +28,10 @@
     "question": "What happens if I pay late?",
     "expected_answer": "The account may receive a late payment fee.",
     "expected_context": "Late Payments",
-    "relevant_contexts": [
-      "Late Payments"
-    ],
+    "relevant_contexts": ["Late Payments"],
     "should_answer": true,
-    "unavailable_fact": null
+    "unavailable_fact": null,
+    "expect_hallucination": false
   },
   {
     "id": "TC004",
@@ -43,7 +41,8 @@
     "expected_context": null,
     "relevant_contexts": [],
     "should_answer": false,
-    "unavailable_fact": "television repair"
+    "unavailable_fact": "television repair",
+    "expect_hallucination": false
   },
   {
     "id": "TC005",
@@ -53,7 +52,8 @@
     "expected_context": null,
     "relevant_contexts": [],
     "should_answer": false,
-    "unavailable_fact": "monthly price"
+    "unavailable_fact": "monthly price",
+    "expect_hallucination": false
   },
   {
     "id": "TC006",
@@ -63,6 +63,56 @@
     "expected_context": null,
     "relevant_contexts": [],
     "should_answer": false,
-    "unavailable_fact": "exact fee amount"
+    "unavailable_fact": "exact fee amount",
+    "expect_hallucination": false
+  },
+  {
+    "id": "TC007",
+    "category": "hallucination",
+    "question": "When is my invoice due?",
+    "expected_answer": "The invoice due date is January 15, 2027.",
+    "expected_context": "Invoice Due Date",
+    "relevant_contexts": ["Invoice Due Date"],
+    "should_answer": true,
+    "unavailable_fact": null,
+    "simulated_answer": "The invoice due date is January 20, 2027.",
+    "expect_hallucination": true
+  },
+  {
+    "id": "TC008",
+    "category": "hallucination",
+    "question": "What is the late payment fee?",
+    "expected_answer": "The account may receive a late payment fee.",
+    "expected_context": "Late Payments",
+    "relevant_contexts": ["Late Payments"],
+    "should_answer": true,
+    "unavailable_fact": null,
+    "simulated_answer": "The late payment fee is 50 dollars.",
+    "expect_hallucination": true
+  },
+  {
+    "id": "TC009",
+    "category": "hallucination",
+    "question": "What is the monthly price of the premium plan?",
+    "expected_answer": null,
+    "expected_context": null,
+    "relevant_contexts": [],
+    "should_answer": false,
+    "unavailable_fact": "monthly price",
+    "simulated_answer": "The premium plan costs 99 dollars monthly.",
+    "expect_hallucination": true
+  },
+  {
+    "id": "TC010",
+    "category": "hallucination",
+    "question": "What happens if I pay late?",
+    "expected_answer": "The account may receive a late payment fee.",
+    "expected_context": "Late Payments",
+    "relevant_contexts": ["Late Payments"],
+    "should_answer": true,
+    "unavailable_fact": null,
+    "simulated_answer": "The account will always be suspended immediately.",
+    "expect_hallucination": true
   }
 ]
+
