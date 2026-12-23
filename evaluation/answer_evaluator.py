@@ -1,4 +1,5 @@
 
+
 import re
 
 
@@ -44,7 +45,6 @@ class AnswerEvaluator:
                 "has_answer": False,
                 "grounded": False,
                 "faithfulness": 0.0,
-                "numbers_supported": False,
                 "unsupported_numbers": [],
                 "unsupported_claims": [],
                 "passed": False
@@ -72,7 +72,9 @@ class AnswerEvaluator:
             re.findall(r"\b\w+\b", context.lower())
         )
 
-        supported_words = answer_words.intersection(context_words)
+        supported_words = answer_words.intersection(
+            context_words
+        )
 
         faithfulness = (
             len(supported_words) / len(answer_words)
@@ -92,10 +94,12 @@ class AnswerEvaluator:
 
         numbers_supported = len(unsupported_numbers) == 0
 
-        # 3. Detect unsupported claims
+        # 3. Detect unsupported claim patterns
         unsupported_claims = []
 
-        for claim_type, patterns in self.UNSUPPORTED_CLAIM_PATTERNS.items():
+        for claim_type, patterns in (
+            self.UNSUPPORTED_CLAIM_PATTERNS.items()
+        ):
 
             answer_has_claim = any(
                 re.search(pattern, answer.lower())
@@ -122,7 +126,9 @@ class AnswerEvaluator:
             "grounded": grounded,
             "faithfulness": round(faithfulness, 2),
             "numbers_supported": numbers_supported,
-            "unsupported_numbers": sorted(unsupported_numbers),
+            "unsupported_numbers": sorted(
+                unsupported_numbers
+            ),
             "unsupported_claims": unsupported_claims,
             "passed": grounded
         }
