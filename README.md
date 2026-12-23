@@ -1,6 +1,8 @@
 
 # Telco AI QA Lab
 
+![AI QA Tests](https://github.com/baoema/telco-ai-qa-lab/actions/workflows/tests.yml/badge.svg)
+
 An AI Quality Engineering portfolio project focused on testing retrieval pipelines, answer grounding, and hallucination detection in a simulated telecommunications customer support environment.
 
 ## Project Overview
@@ -50,6 +52,7 @@ JSON Evaluation Report
 - JSON
 - Regular Expressions
 - Git
+- GitHub Actions
 
 ## Main Components
 
@@ -127,12 +130,27 @@ Current automated test suite:
 
 These results apply to the current predefined dataset and heuristic evaluation implementation. They should not be interpreted as proof of production-level AI reliability.
 
+## Continuous Integration
+
+GitHub Actions automatically runs the test suite when code is pushed to the `main` branch or when a pull request targets `main`.
+
+The workflow:
+
+1. Checks out the repository.
+2. Sets up Python 3.11.
+3. Installs project dependencies.
+4. Executes the automated Pytest suite.
+5. Generates the AI QA evaluation report.
+6. Uploads the JSON report as a downloadable workflow artifact.
+
+Evaluation reports are retained as GitHub Actions artifacts for 30 days.
+
 ## How to Run
 
 Clone the repository:
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/baoema/telco-ai-qa-lab.git
 cd telco-ai-qa-lab
 ```
 
@@ -184,7 +202,7 @@ Current implementation:
 - Add RAG evaluation metrics.
 - Expand the Golden Dataset.
 - Introduce automated regression testing.
-- Integrate CI/CD with GitHub Actions.
+- Extend CI/CD reporting.
 - Evaluate answer relevance and faithfulness with more advanced methods.
 
 ## Author
