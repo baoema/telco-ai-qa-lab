@@ -31,3 +31,16 @@ def test_unknown_query():
     response = chatbot.get_response("Quiero comprar una casa")
 
     assert "No pude comprender tu consulta" in response
+
+def test_billing_without_due_date(monkeypatch):
+    chatbot = ChatService()
+
+    monkeypatch.setattr(
+        chatbot.knowledge_base,
+        "load_billing_information",
+        lambda: "No billing due date available."
+    )
+
+    response = chatbot.get_response("¿Cuándo vence mi factura?")
+
+    assert response == "No tengo información sobre el vencimiento de tu factura."
