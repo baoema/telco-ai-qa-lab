@@ -28,3 +28,14 @@ jobs:
 
       - name: Run Pytest
         run: pytest -v
+
+      - name: Generate AI QA evaluation report
+        run: python -m evaluation.run_evaluation
+
+      - name: Upload evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-qa-evaluation-report
+          path: reports/evaluation_report.json
+          if-no-files-found: error
+          retention-days: 30
