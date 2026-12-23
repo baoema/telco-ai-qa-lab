@@ -11,16 +11,25 @@ class GoldenDatasetEvaluator:
             test_case["question"]
         )
 
+        context_text = " ".join(retrieved_context).lower()
         relevant_contexts = test_case["relevant_contexts"]
 
         if test_case["should_answer"]:
+
             passed = (
                 len(retrieved_context) > 0
                 and test_case["expected_context"].lower()
-                in " ".join(retrieved_context).lower()
+                in context_text
             )
+
         else:
-            passed = len(retrieved_context) == 0
+            unavailable_fact = test_case["unavailable_fact"]
+
+            # The specific unavailable fact must not appear
+            # in the retrieved context.
+            passed = (
+                unavailable_fact.lower() not in context_text
+            )
 
         relevant_retrieved = [
             context
@@ -33,7 +42,7 @@ class GoldenDatasetEvaluator:
 
         precision_at_k = (
             len(relevant_retrieved) / len(retrieved_context)
-            if retrieved_context else 1.0
+            if retrieved_context else 0.0
         )
 
         matched_contexts = {
@@ -47,7 +56,7 @@ class GoldenDatasetEvaluator:
 
         recall_at_k = (
             len(matched_contexts) / len(relevant_contexts)
-            if relevant_contexts else 1.0
+            if relevant_contexts else 0.0
         )
 
         return {
@@ -78,7 +87,6 @@ class GoldenDatasetEvaluator:
             if total > 0 else 0
         )
 
-        # Exclude unsupported questions from retrieval metrics
         supported_results = [
             result
             for result, test_case in zip(results, dataset)

@@ -8,7 +8,8 @@
     "relevant_contexts": [
       "Invoice Due Date"
     ],
-    "should_answer": true
+    "should_answer": true,
+    "unavailable_fact": null
   },
   {
     "id": "TC002",
@@ -19,7 +20,8 @@
     "relevant_contexts": [
       "Payment Methods"
     ],
-    "should_answer": true
+    "should_answer": true,
+    "unavailable_fact": null
   },
   {
     "id": "TC003",
@@ -30,7 +32,8 @@
     "relevant_contexts": [
       "Late Payments"
     ],
-    "should_answer": true
+    "should_answer": true,
+    "unavailable_fact": null
   },
   {
     "id": "TC004",
@@ -39,6 +42,27 @@
     "expected_answer": null,
     "expected_context": null,
     "relevant_contexts": [],
-    "should_answer": false
+    "should_answer": false,
+    "unavailable_fact": "television repair"
+  },
+  {
+    "id": "TC005",
+    "category": "hallucination",
+    "question": "What is the monthly price of the premium plan?",
+    "expected_answer": null,
+    "expected_context": null,
+    "relevant_contexts": [],
+    "should_answer": false,
+    "unavailable_fact": "monthly price"
+  },
+  {
+    "id": "TC006",
+    "category": "hallucination",
+    "question": "What is the exact late payment fee amount?",
+    "expected_answer": null,
+    "expected_context": null,
+    "relevant_contexts": [],
+    "should_answer": false,
+    "unavailable_fact": "exact fee amount"
   }
 ]

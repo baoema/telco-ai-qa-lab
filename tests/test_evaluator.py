@@ -22,8 +22,8 @@ def test_golden_dataset_evaluation():
     evaluator = GoldenDatasetEvaluator()
     report = evaluator.evaluate_dataset(dataset)
 
-    assert report["total"] == 4
-    assert report["passed"] == 4
+    assert report["total"] == len(dataset)
+    assert report["passed"] == len(dataset)
     assert report["failed"] == 0
     assert report["pass_rate"] == 100.0
 
