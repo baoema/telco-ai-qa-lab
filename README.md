@@ -83,7 +83,7 @@ Contains 10 predefined test cases covering:
 
 ### 5. Answer Grounding Evaluation
 
-Evaluates generated or simulated answers against retrieved context using:
+Evaluates simulated answers against retrieved context using:
 
 - Lexical overlap.
 - Numeric consistency.
@@ -113,8 +113,6 @@ The framework calculates:
 - Hallucination Detection F1-score
 
 ## Test Results
-
-Current automated test suite:
 
 | Metric | Result |
 |---|---:|
