@@ -11,19 +11,29 @@ DATASET_PATH = (
 )
 
 
-def test_golden_dataset_evaluation():
+def load_dataset():
     with DATASET_PATH.open(encoding="utf-8") as file:
-        dataset = json.load(file)
+        return json.load(file)
+
+
+def test_golden_dataset_evaluation():
+    dataset = load_dataset()
 
     evaluator = GoldenDatasetEvaluator()
+    report = evaluator.evaluate_dataset(dataset)
 
-    results = [
-        evaluator.evaluate_case(test_case)
-        for test_case in dataset
-    ]
+    assert report["total"] == 4
+    assert report["passed"] == 4
+    assert report["failed"] == 0
+    assert report["pass_rate"] == 100.0
 
-    for result in results:
-        assert result["passed"], (
-            f"Test case {result['id']} failed. "
-            f"Retrieved context: {result['retrieved_context']}"
-        )
+
+def test_evaluator_handles_empty_dataset():
+    evaluator = GoldenDatasetEvaluator()
+
+    report = evaluator.evaluate_dataset([])
+
+    assert report["total"] == 0
+    assert report["passed"] == 0
+    assert report["failed"] == 0
+    assert report["pass_rate"] == 0

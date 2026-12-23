@@ -25,3 +25,28 @@ class GoldenDatasetEvaluator:
             "passed": passed,
             "retrieved_context": retrieved_context
         }
+
+    def evaluate_dataset(self, dataset: list[dict]) -> dict:
+        results = [
+            self.evaluate_case(test_case)
+            for test_case in dataset
+        ]
+
+        total = len(results)
+        passed = sum(
+            1 for result in results if result["passed"]
+        )
+        failed = total - passed
+
+        pass_rate = (
+            (passed / total) * 100
+            if total > 0 else 0
+        )
+
+        return {
+            "total": total,
+            "passed": passed,
+            "failed": failed,
+            "pass_rate": round(pass_rate, 2),
+            "results": results
+        }
