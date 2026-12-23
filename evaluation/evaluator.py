@@ -1,36 +1,41 @@
+
 from chatbot.retrieval_pipeline import RetrievalPipeline
+from evaluation.answer_evaluator import AnswerEvaluator
 
 
 class GoldenDatasetEvaluator:
 
     def __init__(self):
         self.pipeline = RetrievalPipeline()
+        self.answer_evaluator = AnswerEvaluator()
 
     def evaluate_case(self, test_case: dict) -> dict:
+
         retrieved_context = self.pipeline.retrieve_context(
             test_case["question"]
         )
 
-        context_text = " ".join(retrieved_context).lower()
+        context_text = " ".join(retrieved_context)
         relevant_contexts = test_case["relevant_contexts"]
 
+        # 1. Evaluate context retrieval
         if test_case["should_answer"]:
 
-            passed = (
+            retrieval_passed = (
                 len(retrieved_context) > 0
                 and test_case["expected_context"].lower()
-                in context_text
+                in context_text.lower()
             )
 
         else:
             unavailable_fact = test_case["unavailable_fact"]
 
-            # The specific unavailable fact must not appear
-            # in the retrieved context.
-            passed = (
-                unavailable_fact.lower() not in context_text
+            retrieval_passed = (
+                unavailable_fact.lower()
+                not in context_text.lower()
             )
 
+        # 2. Calculate retrieval metrics
         relevant_retrieved = [
             context
             for context in retrieved_context
@@ -59,9 +64,37 @@ class GoldenDatasetEvaluator:
             if relevant_contexts else 0.0
         )
 
+        # 3. Evaluate answer grounding when an expected answer exists
+        answer_result = None
+
+        if test_case["should_answer"] and retrieved_context:
+
+            answer_result = self.answer_evaluator.evaluate_answer(
+                answer=test_case["expected_answer"],
+                context=context_text
+            )
+
+        # 4. Combine evaluation results
+        answer_passed = (
+            answer_result["passed"]
+            if answer_result is not None
+            else None
+        )
+
+        passed = retrieval_passed and (
+            answer_passed is not False
+        )
+
         return {
             "id": test_case["id"],
             "passed": passed,
+            "retrieval_passed": retrieval_passed,
+            "answer_grounding_passed": answer_passed,
+            "faithfulness": (
+                answer_result["faithfulness"]
+                if answer_result is not None
+                else None
+            ),
             "precision_at_k": round(precision_at_k, 2),
             "recall_at_k": round(recall_at_k, 2),
             "retrieved_context": retrieved_context
@@ -111,6 +144,17 @@ class GoldenDatasetEvaluator:
             if metric_count > 0 else 0
         )
 
+        grounding_results = [
+            result["faithfulness"]
+            for result in supported_results
+            if result["faithfulness"] is not None
+        ]
+
+        average_faithfulness = (
+            sum(grounding_results) / len(grounding_results)
+            if grounding_results else 0
+        )
+
         return {
             "total": total,
             "passed": passed,
@@ -121,6 +165,9 @@ class GoldenDatasetEvaluator:
             ),
             "average_recall_at_k": round(
                 average_recall, 2
+            ),
+            "average_faithfulness": round(
+                average_faithfulness, 2
             ),
             "results": results
         }
