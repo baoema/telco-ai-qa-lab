@@ -56,3 +56,28 @@ def test_empty_answer_fails():
 
     assert result["has_answer"] is False
     assert result["passed"] is False
+
+def test_wrong_amount_in_answer_fails():
+    evaluator = AnswerEvaluator()
+
+    context = "The invoice costs 100 dollars."
+
+    answer = "The invoice costs 200 dollars."
+
+    result = evaluator.evaluate_answer(answer, context)
+
+    assert result["grounded"] is False
+    assert result["passed"] is False
+
+def test_wrong_date_in_answer_fails():
+    evaluator = AnswerEvaluator()
+
+    context = "The invoice due date is January 15, 2027."
+
+    answer = "The invoice due date is January 20, 2027."
+
+    result = evaluator.evaluate_answer(answer, context)
+
+    assert result["grounded"] is False
+    assert result["numbers_supported"] is False
+    assert result["passed"] is False
