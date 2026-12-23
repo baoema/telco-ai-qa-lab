@@ -1,0 +1,34 @@
+[
+  {
+    "id": "TC001",
+    "category": "billing",
+    "question": "When is my invoice due?",
+    "expected_answer": "The invoice due date is January 15, 2027.",
+    "expected_context": "Invoice Due Date",
+    "should_answer": true
+  },
+  {
+    "id": "TC002",
+    "category": "billing",
+    "question": "Which payment methods are accepted?",
+    "expected_answer": "Credit card, debit card and bank transfer.",
+    "expected_context": "Payment Methods",
+    "should_answer": true
+  },
+  {
+    "id": "TC003",
+    "category": "billing",
+    "question": "What happens if I pay late?",
+    "expected_answer": "The account may receive a late payment fee.",
+    "expected_context": "Late Payments",
+    "should_answer": true
+  },
+  {
+    "id": "TC004",
+    "category": "unsupported",
+    "question": "How can I repair my television?",
+    "expected_answer": null,
+    "expected_context": null,
+    "should_answer": false
+  }
+]
