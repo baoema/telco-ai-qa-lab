@@ -3,6 +3,9 @@ import re
 
 
 class AnswerEvaluator:
+    """
+    Evaluates answer grounding using rule-based heuristics.
+    """
 
     STOPWORDS = {
         "the", "a", "an", "is", "are", "was", "were",
@@ -11,6 +14,8 @@ class AnswerEvaluator:
         "your", "you", "my", "our", "their", "it",
         "this", "that", "these", "those"
     }
+
+    PASS_THRESHOLD = 0.70
 
     UNSUPPORTED_CLAIM_PATTERNS = {
         "account_suspension": [
@@ -89,6 +94,58 @@ class AnswerEvaluator:
 
         return unsupported_claims
 
+    def _build_result(
+        self,
+        has_answer: bool,
+        grounded: bool,
+        faithfulness: float,
+        numbers_supported: bool,
+        unsupported_numbers: list[str],
+        unsupported_claims: list[str]
+    ) -> dict:
+
+        reasons = []
+
+        if not has_answer:
+            reasons.append("The answer is empty.")
+
+        if not numbers_supported:
+            reasons.append("The answer contains unsupported numbers.")
+
+        if unsupported_claims:
+            reasons.extend(
+                f"Unsupported claim detected: {claim}"
+                for claim in unsupported_claims
+            )
+
+        if has_answer and not grounded and not reasons:
+            reasons.append(
+                "The heuristic evaluator could not establish "
+                "sufficient grounding."
+            )
+
+        if not has_answer or not numbers_supported or unsupported_claims:
+            status = "FAIL"
+
+        elif faithfulness >= self.PASS_THRESHOLD:
+            status = "PASS"
+
+        else:
+            status = "UNCERTAIN"
+
+        return {
+            "has_answer": has_answer,
+            "grounded": grounded,
+            "faithfulness": round(faithfulness, 2),
+            "numbers_supported": numbers_supported,
+            "unsupported_numbers": sorted(unsupported_numbers),
+            "unsupported_claims": unsupported_claims,
+            "status": status,
+            "score": round(faithfulness, 2),
+            "reasons": reasons,
+            "passed": grounded
+        }
+
     def evaluate_answer(
         self,
         answer: str,
@@ -99,28 +156,26 @@ class AnswerEvaluator:
         context = context.strip()
 
         if not answer:
-            return {
-                "has_answer": False,
-                "grounded": False,
-                "faithfulness": 0.0,
-                "numbers_supported": False,
-                "unsupported_numbers": [],
-                "unsupported_claims": [],
-                "passed": False
-            }
+            return self._build_result(
+                has_answer=False,
+                grounded=False,
+                faithfulness=0.0,
+                numbers_supported=False,
+                unsupported_numbers=[],
+                unsupported_claims=[]
+            )
 
         if not context:
-            return {
-                "has_answer": True,
-                "grounded": False,
-                "faithfulness": 0.0,
-                "numbers_supported": False,
-                "unsupported_numbers": [],
-                "unsupported_claims": [
+            return self._build_result(
+                has_answer=True,
+                grounded=False,
+                faithfulness=0.0,
+                numbers_supported=False,
+                unsupported_numbers=[],
+                unsupported_claims=[
                     "No supporting context available"
-                ],
-                "passed": False
-            }
+                ]
+            )
 
         # 1. Calculate content-word overlap.
         answer_words = self._extract_words(answer)
@@ -145,23 +200,22 @@ class AnswerEvaluator:
 
         # 3. Detect unsupported claims.
         unsupported_claims = self._detect_unsupported_claims(
-            answer.lower(),
-            context.lower()
+            answer,
+            context
         )
 
-        # 4. Determine the final grounding result.
+        # 4. Preserve the original grounding rule.
         grounded = (
             faithfulness >= 0.5
             and numbers_supported
             and not unsupported_claims
         )
 
-        return {
-            "has_answer": True,
-            "grounded": grounded,
-            "faithfulness": round(faithfulness, 2),
-            "numbers_supported": numbers_supported,
-            "unsupported_numbers": sorted(unsupported_numbers),
-            "unsupported_claims": unsupported_claims,
-            "passed": grounded
-        }
+        return self._build_result(
+            has_answer=True,
+            grounded=grounded,
+            faithfulness=faithfulness,
+            numbers_supported=numbers_supported,
+            unsupported_numbers=list(unsupported_numbers),
+            unsupported_claims=unsupported_claims
+        )

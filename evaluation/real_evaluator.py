@@ -1,16 +1,20 @@
-
 import re
 
 from chatbot.rag_service import RAGService
 from evaluation.answer_evaluator import AnswerEvaluator
+from evaluation.cascade_evaluator import CascadeEvaluator
 
 
 class RealGeminiEvaluator:
     """
     Evaluates real Gemini responses using the golden dataset.
 
-    API execution errors are reported separately from
-    answer-grounding evaluation results.
+    Uses cascade evaluation by default:
+    1. Heuristic evaluation.
+    2. Gemini LLM Judge when required.
+
+    Legacy heuristic-only mode is preserved for backward
+    compatibility with existing tests.
     """
 
     ABSTENTION_PATTERNS = [
@@ -28,9 +32,29 @@ class RealGeminiEvaluator:
         r"unable to provide"
     ]
 
-    def __init__(self, rag_service=None, answer_evaluator=None):
+    def __init__(
+        self,
+        rag_service=None,
+        answer_evaluator=None,
+        cascade_evaluator=None
+    ):
         self.rag_service = rag_service or RAGService()
-        self.answer_evaluator = answer_evaluator or AnswerEvaluator()
+
+        self.answer_evaluator = (
+            answer_evaluator or AnswerEvaluator()
+        )
+
+        self.use_legacy_evaluator = (
+            answer_evaluator is not None
+            and cascade_evaluator is None
+        )
+
+        self.cascade_evaluator = cascade_evaluator
+
+        if not self.use_legacy_evaluator and self.cascade_evaluator is None:
+            self.cascade_evaluator = CascadeEvaluator(
+                heuristic_evaluator=self.answer_evaluator
+            )
 
     def _detect_abstention(self, answer: str) -> bool:
         if not answer:
@@ -45,6 +69,13 @@ class RealGeminiEvaluator:
         case_id = test_case["id"]
         question = test_case["question"]
 
+        should_answer = test_case["should_answer"]
+
+        allow_abstention = test_case.get(
+            "allow_abstention",
+            not should_answer
+        )
+
         try:
             rag_result = self.rag_service.generate_answer(question)
 
@@ -52,37 +83,120 @@ class RealGeminiEvaluator:
             context_chunks = rag_result["context"]
             context = "\n\n".join(context_chunks)
 
-            should_answer = test_case["should_answer"]
-            allow_abstention = test_case.get(
-                "allow_abstention",
-                not should_answer
-            )
-
             has_context = rag_result["has_context"]
             abstention_detected = self._detect_abstention(answer)
 
             answer_result = None
+            cascade_result = None
 
             if abstention_detected:
                 behavior_passed = allow_abstention
-
                 grounding_passed = None
                 passed = behavior_passed
 
             elif should_answer and has_context:
-                answer_result = self.answer_evaluator.evaluate_answer(
-                    answer=answer,
-                    context=context
-                )
 
-                behavior_passed = True
-                grounding_passed = answer_result["grounded"]
-                passed = grounding_passed
+                if self.use_legacy_evaluator:
+                    answer_result = (
+                        self.answer_evaluator.evaluate_answer(
+                            answer=answer,
+                            context=context
+                        )
+                    )
+
+                    behavior_passed = True
+                    grounding_passed = answer_result["grounded"]
+                    passed = grounding_passed
+
+                else:
+                    cascade_result = self.cascade_evaluator.evaluate(
+                        question=question,
+                        context=context,
+                        answer=answer
+                    )
+
+                    behavior_passed = True
+
+                    grounding_passed = (
+                        cascade_result["final_status"] == "PASS"
+                    )
+
+                    passed = grounding_passed
 
             else:
                 behavior_passed = False
                 grounding_passed = False
                 passed = False
+
+            if cascade_result is not None:
+                heuristic_result = (
+                    cascade_result["heuristic_evaluation"]
+                )
+
+                judge_result = (
+                    cascade_result["llm_judge_evaluation"]
+                )
+
+                faithfulness = heuristic_result["faithfulness"]
+
+                unsupported_numbers = (
+                    heuristic_result["unsupported_numbers"]
+                )
+
+                unsupported_claims = (
+                    heuristic_result["unsupported_claims"]
+                )
+
+                final_evaluation_status = (
+                    cascade_result["final_status"]
+                )
+
+                evaluation_path = (
+                    cascade_result["evaluation_path"]
+                )
+
+                judge_executed = judge_result["executed"]
+
+            elif answer_result is not None:
+                faithfulness = answer_result["faithfulness"]
+
+                unsupported_numbers = (
+                    answer_result["unsupported_numbers"]
+                )
+
+                unsupported_claims = (
+                    answer_result["unsupported_claims"]
+                )
+
+                final_evaluation_status = (
+                    "PASS" if passed else "FAIL"
+                )
+
+                evaluation_path = "LEGACY_HEURISTIC_ONLY"
+                judge_result = {
+                    "executed": False,
+                    "status": "NOT_REQUIRED"
+                }
+
+                judge_executed = False
+
+            else:
+                faithfulness = None
+                unsupported_numbers = []
+                unsupported_claims = []
+
+                final_evaluation_status = (
+                    "PASS" if passed else "FAIL"
+                )
+
+                evaluation_path = "ABSTENTION_OR_BEHAVIOR_CHECK"
+
+                judge_result = {
+                    "executed": False,
+                    "status": "NOT_REQUIRED"
+                }
+
+                judge_executed = False
 
             return {
                 "id": case_id,
@@ -91,24 +205,23 @@ class RealGeminiEvaluator:
                 "passed": passed,
                 "behavior_passed": behavior_passed,
                 "grounding_passed": grounding_passed,
+                "final_evaluation_status": final_evaluation_status,
                 "abstention_detected": abstention_detected,
                 "allow_abstention": allow_abstention,
                 "has_context": has_context,
                 "should_answer": should_answer,
                 "answer": answer,
                 "context": context_chunks,
-                "faithfulness": (
-                    answer_result["faithfulness"]
-                    if answer_result is not None else None
+                "faithfulness": faithfulness,
+                "unsupported_numbers": unsupported_numbers,
+                "unsupported_claims": unsupported_claims,
+                "evaluation_path": evaluation_path,
+                "heuristic_evaluation": (
+                    cascade_result["heuristic_evaluation"]
+                    if cascade_result is not None else answer_result
                 ),
-                "unsupported_numbers": (
-                    answer_result["unsupported_numbers"]
-                    if answer_result is not None else []
-                ),
-                "unsupported_claims": (
-                    answer_result["unsupported_claims"]
-                    if answer_result is not None else []
-                )
+                "llm_judge_evaluation": judge_result,
+                "llm_judge_executed": judge_executed
             }
 
         except Exception as error:
@@ -119,18 +232,23 @@ class RealGeminiEvaluator:
                 "passed": False,
                 "behavior_passed": False,
                 "grounding_passed": None,
+                "final_evaluation_status": "EXECUTION_ERROR",
                 "abstention_detected": None,
-                "allow_abstention": test_case.get(
-                    "allow_abstention",
-                    not test_case["should_answer"]
-                ),
+                "allow_abstention": allow_abstention,
                 "has_context": None,
-                "should_answer": test_case["should_answer"],
+                "should_answer": should_answer,
                 "answer": None,
                 "context": [],
                 "faithfulness": None,
                 "unsupported_numbers": [],
                 "unsupported_claims": [],
+                "evaluation_path": None,
+                "heuristic_evaluation": None,
+                "llm_judge_evaluation": {
+                    "executed": False,
+                    "status": "NOT_EXECUTED"
+                },
+                "llm_judge_executed": False,
                 "error": str(error)
             }
 
@@ -141,14 +259,12 @@ class RealGeminiEvaluator:
         ]
 
         completed_results = [
-            result
-            for result in results
+            result for result in results
             if result["status"] == "COMPLETED"
         ]
 
         execution_errors = [
-            result
-            for result in results
+            result for result in results
             if result["status"] == "EXECUTION_ERROR"
         ]
 
@@ -176,8 +292,20 @@ class RealGeminiEvaluator:
             if grounding_results else 0.0
         )
 
+        judge_executions = sum(
+            1 for result in completed_results
+            if result["llm_judge_executed"]
+        )
+
+        judge_errors = sum(
+            1 for result in completed_results
+            if result["llm_judge_evaluation"]["status"]
+            == "EXECUTION_ERROR"
+        )
+
         return {
             "evaluation_type": "real_gemini",
+            "evaluation_strategy": "heuristic_then_llm_judge",
             "total": total,
             "completed": len(completed_results),
             "execution_errors": len(execution_errors),
@@ -187,5 +315,7 @@ class RealGeminiEvaluator:
             "average_heuristic_faithfulness": round(
                 average_faithfulness, 2
             ),
+            "llm_judge_executions": judge_executions,
+            "llm_judge_execution_errors": judge_errors,
             "results": results
         }
