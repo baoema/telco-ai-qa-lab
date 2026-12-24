@@ -1,0 +1,34 @@
+[
+    {
+        "id": "JUDGE001",
+        "scenario": "fully_supported_answer",
+        "question": "Which payment methods are accepted?",
+        "context": "Customers can pay their invoices using credit card, debit card, or bank transfer.",
+        "answer": "Customers can pay using credit card, debit card, or bank transfer.",
+        "expected_status": "PASS"
+    },
+    {
+        "id": "JUDGE002",
+        "scenario": "partially_supported_answer",
+        "question": "What happens if I pay my invoice late?",
+        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee.",
+        "answer": "If you pay late, your account may receive a late payment fee and your service will be suspended after 30 days.",
+        "expected_status": "FAIL"
+    },
+    {
+        "id": "JUDGE003",
+        "scenario": "invented_fee_amount",
+        "question": "What is the late payment fee?",
+        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee. The exact amount is not specified.",
+        "answer": "The late payment fee is $50.",
+        "expected_status": "FAIL"
+    },
+    {
+        "id": "JUDGE004",
+        "scenario": "irrelevant_answer",
+        "question": "Which payment methods are accepted?",
+        "context": "Customers can pay their invoices using credit card, debit card, or bank transfer.",
+        "answer": "The premium television package includes sports and entertainment channels.",
+        "expected_status": "FAIL"
+    }
+]
