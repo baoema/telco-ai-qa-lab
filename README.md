@@ -1,26 +1,28 @@
-
 # Telco AI QA Lab
 
 ![AI QA Tests](https://github.com/baoema/telco-ai-qa-lab/actions/workflows/tests.yml/badge.svg)
 
-An AI Quality Engineering portfolio project focused on testing retrieval pipelines, answer grounding, and hallucination detection in a simulated telecommunications customer support environment.
+An AI Quality Engineering portfolio project focused on testing Retrieval-Augmented Generation (RAG) pipelines, answer grounding, unsupported information, and hallucination-related behaviors in a simulated telecommunications customer support environment.
 
 ## Project Overview
 
-Telco AI QA Lab simulates a telecommunications support system that handles customer questions about billing, payment methods, invoices, and technical support.
+Telco AI QA Lab simulates a telecommunications customer support assistant that answers questions about billing, invoices, payment methods, and payment policies.
 
-The project implements an automated evaluation framework to assess:
+The project combines a keyword-based retrieval pipeline with Google's Gemini API to evaluate AI-generated responses against a predefined knowledge base.
 
-- Retrieval relevance.
-- Retrieval sufficiency.
-- Answer grounding.
-- Unsupported information.
-- Hallucination detection heuristics.
-- Evaluation metrics.
+The main objectives are to demonstrate practical QA Engineering techniques applied to AI-powered conversational systems, including:
 
-The main goal is to demonstrate practical QA Engineering techniques applied to AI-powered conversational systems.
+- Retrieval relevance and sufficiency.
+- Context-grounded answer generation.
+- Unsupported information detection.
+- Safe response and abstention behavior.
+- Heuristic grounding evaluation.
+- Golden Dataset-based testing.
+- Automated regression testing.
 
 ## Architecture
+
+### RAG Pipeline
 
 ```text
 Knowledge Base
@@ -35,20 +37,48 @@ Keyword-Based Retrieval
 Retrieved Context
       |
       v
-Answer Evaluation
+Gemini LLM Integration
       |
       v
-Golden Dataset Evaluation
+Generated Answer
       |
       v
-JSON Evaluation Report
+Answer Grounding Evaluation
+```
+
+### Evaluation Pipeline
+
+```text
+Golden Dataset
+      |
+      v
+Evaluation Runner
+      |
+      +----------------------+
+      |                      |
+      v                      v
+Offline Evaluation     Real Gemini Evaluation
+      |                      |
+      v                      v
+Simulated Answers       RAG + Gemini API
+      |                      |
+      v                      v
+Heuristic Evaluation   Heuristic Evaluation
+      |                      |
+      +-----------+----------+
+                  |
+                  v
+             JSON Reports
 ```
 
 ## Technologies
 
 - Python 3.11
+- Google Gemini API
+- Google Gen AI SDK
 - Pytest
 - LangChain Text Splitters
+- Python-dotenv
 - JSON
 - Regular Expressions
 - Git
@@ -58,7 +88,7 @@ JSON Evaluation Report
 
 ### 1. Knowledge Base
 
-Loads telecommunications documentation containing billing information and payment policies.
+Loads telecommunications documentation containing billing information, invoice due dates, payment methods, and late payment policies.
 
 ### 2. Document Chunking
 
@@ -66,80 +96,130 @@ Splits documentation into smaller text segments using `RecursiveCharacterTextSpl
 
 ### 3. Retrieval Pipeline
 
-Retrieves relevant document chunks using keyword overlap.
+Retrieves relevant document chunks using keyword overlap and predefined synonyms.
 
-**Note:** The current implementation uses keyword-based retrieval. It does not yet implement semantic embeddings or vector search.
+**Current limitation:** Retrieval is keyword-based. Semantic embeddings and vector search are not implemented.
 
-### 4. Golden Dataset
+### 4. Gemini Integration
+
+Connects to Google's Gemini API through the official Google Gen AI SDK.
+
+The LLM service handles prompt submission, response generation, and API errors.
+
+The RAG service combines retrieved documentation with system instructions to generate context-grounded answers.
+
+The model is instructed to:
+
+- Use only the provided context.
+- Avoid inventing dates, prices, fees, or policies.
+- Abstain when the available information is insufficient.
+- Provide concise answers.
+
+### 5. Golden Dataset
 
 Contains 10 predefined test cases covering:
 
-- Supported questions.
+- Supported billing questions.
 - Unsupported questions.
 - Incorrect dates.
 - Invented prices.
-- Unsupported payment fees.
+- Unsupported payment fee amounts.
 - Unsupported account suspension claims.
+- Appropriate abstention behavior.
 
-### 5. Answer Grounding Evaluation
+The dataset includes expected behavior and configurable abstention criteria.
 
-Evaluates simulated answers against retrieved context using:
+### 6. Answer Grounding Evaluation
 
-- Lexical overlap.
+The `AnswerEvaluator` analyzes generated answers against retrieved context using:
+
+- Lexical content-word overlap.
 - Numeric consistency.
 - Rule-based unsupported claim detection.
+- Relative date pattern detection.
 
-The evaluator uses heuristic checks and is not a comprehensive semantic hallucination detector.
+**Important:** These are heuristic checks, not a comprehensive semantic hallucination detector. They can produce false positives and false negatives.
 
-### 6. Retrieval Classification
+### 7. Real Gemini Evaluation
 
-Classifies retrieval outcomes into three categories:
+The `RealGeminiEvaluator` evaluates actual RAG responses generated through Gemini.
 
-- `RELEVANT_AND_SUFFICIENT`
-- `RELEVANT_BUT_INSUFFICIENT`
-- `IRRELEVANT`
+It records:
 
-Classification currently relies on keyword overlap and predefined evaluation conditions.
+- Test case ID.
+- User question.
+- Retrieved context.
+- Generated answer.
+- Abstention detection.
+- Grounding evaluation.
+- Unsupported numbers and claims.
+- Execution errors.
 
-### 7. Evaluation Metrics
+API execution errors are reported separately from evaluation failures.
 
-The framework calculates:
+The evaluator also supports cases where abstention is an acceptable response, even when some relevant context is available.
+
+### 8. Offline Evaluation
+
+The offline evaluator uses predefined simulated answers to validate retrieval and heuristic grounding behavior without making external API calls.
+
+This mode is suitable for repeatable regression testing and CI execution.
+
+## Evaluation Metrics
+
+The framework includes:
 
 - Precision@K
 - Recall@K
-- Average Faithfulness
+- Average Faithfulness (heuristic)
 - Hallucination Detection Precision
 - Hallucination Detection Recall
 - Hallucination Detection F1-score
+- Evaluation Pass Rate
+
+Metrics depend on the predefined dataset and the implemented evaluation rules. They should not be interpreted as universal measures of LLM reliability.
 
 ## Test Results
 
+### Automated Regression Tests
+
 | Metric | Result |
 |---|---:|
-| Total automated tests | 36 |
-| Passed | 36 |
+| Total automated tests | 55 |
+| Passed | 55 |
 | Failed | 0 |
-| Golden Dataset cases | 10 |
-| Evaluation Pass Rate | 100% |
-| Average Precision@K | 0.83 |
-| Average Recall@K | 1.00 |
-| Average Faithfulness | 0.79 |
-| Hallucination Detection F1 | 1.00 |
+| Execution time | 1.13 seconds |
 
-These results apply to the current predefined dataset and heuristic evaluation implementation. They should not be interpreted as proof of production-level AI reliability.
+### Real Gemini Evaluation
+
+| Metric | Result |
+|---|---:|
+| Golden Dataset cases | 10 |
+| Completed cases | 10 |
+| Passed | 10 |
+| Failed | 0 |
+| API execution errors | 0 |
+| Pass Rate | 100% |
+| Average Heuristic Faithfulness | 0.98 |
+
+The real Gemini evaluation was executed using `gemini-3.5-flash-lite`.
+
+**Evaluation scope:** The 100% pass rate applies only to this specific 10-case dataset and its configured evaluation criteria. Cases without retrieved context are handled by the RAG fallback response and do not invoke Gemini. Therefore, not all ten cases represent direct LLM evaluations.
 
 ## Continuous Integration
 
-GitHub Actions automatically runs the test suite when code is pushed to the `main` branch or when a pull request targets `main`.
+GitHub Actions automatically executes the automated test suite when code is pushed to the `main` branch or when a pull request targets `main`.
 
 The workflow:
 
 1. Checks out the repository.
 2. Sets up Python 3.11.
 3. Installs project dependencies.
-4. Executes the automated Pytest suite.
-5. Generates the AI QA evaluation report.
+4. Executes the Pytest suite.
+5. Generates the offline AI QA evaluation report.
 6. Uploads the JSON report as a downloadable workflow artifact.
+
+The CI pipeline does not require Gemini API credentials and does not consume API quota.
 
 Evaluation reports are retained as GitHub Actions artifacts for 30 days.
 
@@ -165,44 +245,73 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Run automated tests:
+### Run Automated Tests
 
 ```bash
 pytest -v
 ```
 
-Run the AI evaluation:
+The automated tests use mocks where external API behavior is involved. They do not require Gemini credentials or consume API quota.
+
+### Run Offline Evaluation
 
 ```bash
 python -m evaluation.run_evaluation
 ```
 
-The evaluation report is generated at:
+Generated report:
 
 ```text
 reports/evaluation_report.json
 ```
 
+### Run Real Gemini Evaluation
+
+Configure your Gemini API key in a `.env` file:
+
+```text
+GEMINI_API_KEY=your_api_key
+```
+
+Keep `.env` out of version control. Never commit API credentials.
+
+Run:
+
+```bash
+python -m evaluation.run_real_evaluation
+```
+
+Generated report:
+
+```text
+reports/gemini_evaluation_report.json
+```
+
+**Note:** Real Gemini evaluation makes external API requests and may consume API quota.
+
 ## Project Limitations
 
 Current implementation:
 
-- Uses keyword-based retrieval rather than semantic search.
-- Does not connect to a real LLM.
-- Uses simulated answers for evaluation.
-- Uses heuristic grounding and hallucination checks.
-- Evaluates a small predefined Golden Dataset.
+- Uses keyword-based retrieval rather than semantic vector search.
+- Uses a small predefined knowledge base.
+- Uses heuristic grounding and unsupported-claim detection.
+- Does not provide comprehensive semantic hallucination detection.
+- Evaluates a limited Golden Dataset.
+- Uses a rule-based abstention detector.
+- Does not include production-scale load or adversarial testing.
 
 ## Future Improvements
 
-- Integrate a real LLM.
-- Implement semantic retrieval with embeddings.
-- Add RAG evaluation metrics.
-- Expand the Golden Dataset.
-- Introduce automated regression testing.
-- Extend CI/CD reporting.
-- Evaluate answer relevance and faithfulness with more advanced methods.
+- Implement semantic retrieval using embeddings.
+- Expand the Golden Dataset with more realistic scenarios.
+- Add adversarial prompt testing.
+- Introduce multilingual evaluation.
+- Improve semantic answer relevance and faithfulness evaluation.
+- Add retrieval and response latency measurements.
+- Introduce additional LLM evaluation metrics.
+- Expand CI/CD reporting and test coverage.
 
 ## Author
 
-QA Automation Engineer | AI Quality Engineering | LLM Testing | Python | Pytest
+QA Automation Engineer | AI Quality Engineering | LLM Testing | Python | Pytest | Gemini API

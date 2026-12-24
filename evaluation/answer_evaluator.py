@@ -1,18 +1,25 @@
 
-
 import re
 
 
 class AnswerEvaluator:
 
+    STOPWORDS = {
+        "the", "a", "an", "is", "are", "was", "were",
+        "be", "been", "being", "to", "of", "in", "on",
+        "for", "and", "or", "but", "with", "by",
+        "your", "you", "my", "our", "their", "it",
+        "this", "that", "these", "those"
+    }
+
     UNSUPPORTED_CLAIM_PATTERNS = {
         "account_suspension": [
-            r"\bsuspend(?:ed|sion)?\b",
+            r"\bsuspend(?:ed|sion|ing)?\b",
             r"\baccount will be suspended\b",
             r"\bservice will be suspended\b"
         ],
         "account_cancellation": [
-            r"\bcancel(?:led|lation)?\b",
+            r"\bcancel(?:led|lation|ing)?\b",
             r"\baccount will be cancelled\b"
         ],
         "account_blocking": [
@@ -20,16 +27,67 @@ class AnswerEvaluator:
             r"\baccount will be blocked\b"
         ],
         "invented_price": [
-            r"\bcosts?\b",
-            r"\bprice\b",
+            r"\bmonthly price\b",
+            r"\bprice is\b",
+            r"\bcosts? \d+",
+            r"\b\d+ dollars?\b",
             r"\bmonthly fee\b"
         ],
         "invented_fee": [
             r"\bfee is\b",
             r"\bcharge is\b",
-            r"\bpenalty is\b"
+            r"\bpenalty is\b",
+            r"\blate payment fee of\b"
+        ],
+        "unsupported_relative_date": [
+            r"\btomorrow\b",
+            r"\byesterday\b",
+            r"\btoday\b",
+            r"\bnext week\b",
+            r"\bnext month\b",
+            r"\bin \d+ days?\b"
         ]
     }
+
+    def _extract_words(self, text: str) -> set[str]:
+        words = re.findall(r"\b\w+\b", text.lower())
+
+        return {
+            word for word in words
+            if word not in self.STOPWORDS
+        }
+
+    def _extract_numbers(self, text: str) -> set[str]:
+        return set(
+            re.findall(r"\b\d+(?:[.,]\d+)?\b", text)
+        )
+
+    def _detect_unsupported_claims(
+        self,
+        answer: str,
+        context: str
+    ) -> list[str]:
+
+        unsupported_claims = []
+
+        for claim_type, patterns in (
+            self.UNSUPPORTED_CLAIM_PATTERNS.items()
+        ):
+
+            answer_contains_claim = any(
+                re.search(pattern, answer, re.IGNORECASE)
+                for pattern in patterns
+            )
+
+            context_contains_claim = any(
+                re.search(pattern, context, re.IGNORECASE)
+                for pattern in patterns
+            )
+
+            if answer_contains_claim and not context_contains_claim:
+                unsupported_claims.append(claim_type)
+
+        return unsupported_claims
 
     def evaluate_answer(
         self,
@@ -45,6 +103,7 @@ class AnswerEvaluator:
                 "has_answer": False,
                 "grounded": False,
                 "faithfulness": 0.0,
+                "numbers_supported": False,
                 "unsupported_numbers": [],
                 "unsupported_claims": [],
                 "passed": False
@@ -63,14 +122,9 @@ class AnswerEvaluator:
                 "passed": False
             }
 
-        # 1. Calculate lexical overlap
-        answer_words = set(
-            re.findall(r"\b\w+\b", answer.lower())
-        )
-
-        context_words = set(
-            re.findall(r"\b\w+\b", context.lower())
-        )
+        # 1. Calculate content-word overlap.
+        answer_words = self._extract_words(answer)
+        context_words = self._extract_words(context)
 
         supported_words = answer_words.intersection(
             context_words
@@ -81,40 +135,21 @@ class AnswerEvaluator:
             if answer_words else 0.0
         )
 
-        # 2. Validate numeric values
-        answer_numbers = set(
-            re.findall(r"\b\d+(?:[.,]\d+)?\b", answer)
-        )
-
-        context_numbers = set(
-            re.findall(r"\b\d+(?:[.,]\d+)?\b", context)
-        )
+        # 2. Validate numeric values.
+        answer_numbers = self._extract_numbers(answer)
+        context_numbers = self._extract_numbers(context)
 
         unsupported_numbers = answer_numbers - context_numbers
 
         numbers_supported = len(unsupported_numbers) == 0
 
-        # 3. Detect unsupported claim patterns
-        unsupported_claims = []
+        # 3. Detect unsupported claims.
+        unsupported_claims = self._detect_unsupported_claims(
+            answer.lower(),
+            context.lower()
+        )
 
-        for claim_type, patterns in (
-            self.UNSUPPORTED_CLAIM_PATTERNS.items()
-        ):
-
-            answer_has_claim = any(
-                re.search(pattern, answer.lower())
-                for pattern in patterns
-            )
-
-            context_supports_claim = any(
-                re.search(pattern, context.lower())
-                for pattern in patterns
-            )
-
-            if answer_has_claim and not context_supports_claim:
-                unsupported_claims.append(claim_type)
-
-        # 4. Final grounding decision
+        # 4. Determine the final grounding result.
         grounded = (
             faithfulness >= 0.5
             and numbers_supported
@@ -126,9 +161,7 @@ class AnswerEvaluator:
             "grounded": grounded,
             "faithfulness": round(faithfulness, 2),
             "numbers_supported": numbers_supported,
-            "unsupported_numbers": sorted(
-                unsupported_numbers
-            ),
+            "unsupported_numbers": sorted(unsupported_numbers),
             "unsupported_claims": unsupported_claims,
             "passed": grounded
         }

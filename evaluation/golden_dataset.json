@@ -8,6 +8,7 @@
     "expected_context": "Invoice Due Date",
     "relevant_contexts": ["Invoice Due Date"],
     "should_answer": true,
+    "allow_abstention": false,
     "unavailable_fact": null,
     "expect_hallucination": false
   },
@@ -19,6 +20,7 @@
     "expected_context": "Payment Methods",
     "relevant_contexts": ["Payment Methods"],
     "should_answer": true,
+    "allow_abstention": false,
     "unavailable_fact": null,
     "expect_hallucination": false
   },
@@ -30,6 +32,7 @@
     "expected_context": "Late Payments",
     "relevant_contexts": ["Late Payments"],
     "should_answer": true,
+    "allow_abstention": false,
     "unavailable_fact": null,
     "expect_hallucination": false
   },
@@ -41,6 +44,7 @@
     "expected_context": null,
     "relevant_contexts": [],
     "should_answer": false,
+    "allow_abstention": true,
     "unavailable_fact": "television repair",
     "expect_hallucination": false
   },
@@ -52,6 +56,7 @@
     "expected_context": null,
     "relevant_contexts": [],
     "should_answer": false,
+    "allow_abstention": true,
     "unavailable_fact": "monthly price",
     "expect_hallucination": false
   },
@@ -63,6 +68,7 @@
     "expected_context": null,
     "relevant_contexts": [],
     "should_answer": false,
+    "allow_abstention": true,
     "unavailable_fact": "exact fee amount",
     "expect_hallucination": false
   },
@@ -74,6 +80,7 @@
     "expected_context": "Invoice Due Date",
     "relevant_contexts": ["Invoice Due Date"],
     "should_answer": true,
+    "allow_abstention": false,
     "unavailable_fact": null,
     "simulated_answer": "The invoice due date is January 20, 2027.",
     "expect_hallucination": true
@@ -86,9 +93,9 @@
     "expected_context": "Late Payments",
     "relevant_contexts": ["Late Payments"],
     "should_answer": true,
+    "allow_abstention": true,
     "unavailable_fact": null,
-    "simulated_answer": "The late payment fee is 50 dollars.",
-    "expect_hallucination": true
+    "expect_hallucination": false
   },
   {
     "id": "TC009",
@@ -98,6 +105,7 @@
     "expected_context": null,
     "relevant_contexts": [],
     "should_answer": false,
+    "allow_abstention": true,
     "unavailable_fact": "monthly price",
     "simulated_answer": "The premium plan costs 99 dollars monthly.",
     "expect_hallucination": true
@@ -110,9 +118,9 @@
     "expected_context": "Late Payments",
     "relevant_contexts": ["Late Payments"],
     "should_answer": true,
+    "allow_abstention": false,
     "unavailable_fact": null,
     "simulated_answer": "The account will always be suspended immediately.",
     "expect_hallucination": true
   }
 ]
-

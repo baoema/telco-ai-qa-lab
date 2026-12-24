@@ -121,3 +121,27 @@ def test_invented_late_payment_fee_fails():
     assert result["grounded"] is False
     assert "invented_fee" in result["unsupported_claims"]
     assert "50" in result["unsupported_numbers"]
+
+
+def test_unsupported_relative_date_fails():
+    evaluator = AnswerEvaluator()
+
+    context = "The invoice due date is January 15, 2027."
+    answer = "Your invoice is due tomorrow."
+
+    result = evaluator.evaluate_answer(answer, context)
+
+    assert result["grounded"] is False
+    assert "unsupported_relative_date" in result["unsupported_claims"]
+
+
+def test_content_word_overlap_ignores_stopwords():
+    evaluator = AnswerEvaluator()
+
+    context = "The invoice due date is January 15, 2027."
+    answer = "The invoice due date is January 15, 2027."
+
+    result = evaluator.evaluate_answer(answer, context)
+
+    assert result["faithfulness"] == 1.0
+    assert result["passed"] is True
