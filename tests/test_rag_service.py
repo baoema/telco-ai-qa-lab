@@ -1,5 +1,4 @@
-
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -8,7 +7,8 @@ from chatbot.rag_service import RAGService
 
 @pytest.fixture
 def rag_service():
-    service = RAGService()
+    with patch("chatbot.rag_service.LLMService"):
+        service = RAGService()
 
     service.retrieval_pipeline = Mock()
     service.llm_service = Mock()
