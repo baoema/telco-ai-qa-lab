@@ -20,6 +20,7 @@ The main objectives are to demonstrate practical QA Engineering techniques appli
 - LLM-as-a-Judge semantic evaluation.
 - Cascade evaluation strategies.
 - Golden Dataset-based testing.
+- Independent LLM Judge benchmarking.
 - Automated regression testing.
 
 ## Architecture
@@ -81,7 +82,28 @@ Heuristic Evaluation     Cascade Evaluation
       +------------------+---------------+
                          |
                          v
-                    JSON Reports
+                     JSON Reports
+```
+
+### Independent LLM Judge Benchmark
+
+```text
+Judge Test Dataset (20 Scenarios)
+              |
+              v
+      Gemini LLM Judge
+              |
+              v
+       Predicted Status
+              |
+              v
+    Expected vs. Actual
+              |
+              v
+   Classification Metrics
+              |
+              v
+      JSON Benchmark Report
 ```
 
 ## Technologies
@@ -231,9 +253,51 @@ The offline evaluator uses predefined simulated answers to validate retrieval an
 
 This mode is suitable for repeatable regression testing and CI execution.
 
+### 11. Independent LLM Judge Benchmark
+
+The project includes an independent benchmark designed to evaluate the classification behavior of the Gemini LLM Judge.
+
+The benchmark contains 20 predefined scenarios covering:
+
+- Supported answers.
+- Correct abstentions.
+- Hallucinated numeric values.
+- Hallucinated dates.
+- Hallucinated policies.
+- Hallucinated payment methods.
+- Contradictory information.
+- Irrelevant answers.
+- Unsupported claims.
+- Incomplete answers.
+- Incorrect abstentions.
+- Unsupported numeric claims.
+- Partially supported answers.
+
+Each scenario defines an expected status:
+
+- `PASS`
+- `FAIL`
+- `UNCERTAIN`
+
+The benchmark compares the judge's predicted status against the expected status.
+
+The runner also supports:
+
+- Resuming interrupted evaluations.
+- Reusing compatible completed results.
+- Retrying scenarios with missing results.
+- Incremental JSON report persistence.
+- Request intervals to reduce API rate-limit errors.
+- Binary failure detection metrics.
+- Category-level classification metrics.
+
+**Important:** This is a controlled benchmark built from predefined scenarios. Its results do not establish general-purpose model accuracy.
+
 ## Evaluation Metrics
 
 The framework includes:
+
+### Retrieval and RAG Metrics
 
 - Precision@K.
 - Recall@K.
@@ -245,7 +309,20 @@ The framework includes:
 - LLM judge execution counts.
 - LLM judge execution errors.
 
-Metrics depend on the predefined dataset and implemented evaluation rules. They should not be interpreted as universal measures of LLM reliability.
+### Independent LLM Judge Benchmark Metrics
+
+- Exact Status Accuracy.
+- True Positives.
+- False Positives.
+- False Negatives.
+- True Negatives.
+- Precision.
+- Recall.
+- F1-score.
+- Category-level status accuracy.
+- Execution error counts.
+
+Metrics depend on the predefined datasets and implemented evaluation rules. They should not be interpreted as universal measures of LLM reliability.
 
 ## Test Results
 
@@ -256,31 +333,69 @@ Metrics depend on the predefined dataset and implemented evaluation rules. They 
 | Total automated tests | 73 |
 | Passed | 73 |
 | Failed | 0 |
-| Execution time | 1.22 seconds |
+| Execution time | 1.18 seconds |
 
 The test suite covers retrieval, RAG behavior, heuristic evaluation, LLM judge behavior, cascade decisions, and real evaluator integration.
 
 Tests involving external API behavior use mocks. The automated regression suite does not require Gemini credentials or consume API quota.
 
-### Previous Real Gemini Evaluation
+### Independent Real Gemini LLM Judge Benchmark
+
+**Latest completed benchmark: 20 scenarios.**
+
+| Metric | Result |
+|---|---:|
+| Total scenarios | 20 |
+| Completed scenarios | 20 |
+| Execution errors | 0 |
+| Exact status matches | 20 |
+| Exact status accuracy | 100% |
+| Precision | 1.0000 |
+| Recall | 1.0000 |
+| F1-score | 1.0000 |
+
+#### Binary Failure Detection
+
+| Metric | Result |
+|---|---:|
+| True Positives | 11 |
+| False Positives | 0 |
+| False Negatives | 0 |
+| True Negatives | 9 |
+
+The benchmark achieved 100% binary failure detection metrics on this specific 20-scenario dataset.
+
+The exact status accuracy also reached 100%, including the distinction between `PASS`, `FAIL`, and `UNCERTAIN`.
+
+**Evaluation scope and limitations:**
+
+- The benchmark contains 20 manually designed scenarios.
+- The results apply only to the tested dataset, model configuration, and evaluation criteria.
+- The expected classifications were reviewed and adjusted when a scenario's expected behavior was not adequately justified.
+- The LLM judge is itself a model-based evaluator and is not an independent source of absolute ground truth.
+- These results do not demonstrate 100% accuracy on unseen production traffic.
+
+Model: `gemini-3.5-flash-lite`.
+
+Report: `reports/judge_evaluation_report.json`.
+
+### Previous Real Gemini RAG Evaluation
 
 The following results were obtained in an earlier real Gemini evaluation, before the cascade LLM-as-a-Judge integration:
 
 | Metric | Result |
 |---|---:|
 | Golden Dataset cases | 10 |
-| Completed cases | 10 |
-| Passed | 10 |
+| Completed cases | 9 |
+| Passed | 9 |
 | Failed | 0 |
-| API execution errors | 0 |
-| Pass Rate | 100% |
-| Average Heuristic Faithfulness | 0.98 |
+| API execution errors | 1 |
+| Pass Rate among completed cases | 100% |
+| Average Heuristic Faithfulness | 0.97 |
 
-The evaluation used `gemini-3.5-flash-lite`.
+**Evaluation scope:** The 100% pass rate applies only to the nine completed cases. One case encountered a temporary Gemini API 503 error and was not completed. Cases with permitted abstentions were evaluated according to their configured criteria.
 
-**Evaluation scope:** The 100% pass rate applies only to that specific 10-case dataset and its configured evaluation criteria. Cases without retrieved context are handled by the RAG fallback response and do not invoke Gemini. Therefore, not all ten cases represent direct LLM evaluations.
-
-These historical results are not presented as a benchmark of the newly integrated cascade judge.
+These historical results are separate from the independent 20-scenario LLM Judge benchmark.
 
 ## Continuous Integration
 
@@ -341,7 +456,7 @@ Generated report:
 reports/evaluation_report.json
 ```
 
-### Run Real Gemini Evaluation
+### Run Real Gemini RAG Evaluation
 
 Configure your Gemini API key in a `.env` file:
 
@@ -363,7 +478,27 @@ Generated report:
 reports/gemini_evaluation_report.json
 ```
 
-**Note:** Real Gemini evaluation makes external API requests and may consume API quota. The RAG generation and conditional LLM judge calls can both consume quota.
+### Run Independent LLM Judge Benchmark
+
+```bash
+python -m evaluation.run_judge_evaluation
+```
+
+Dataset:
+
+```text
+evaluation/judge_test_dataset.json
+```
+
+Generated report:
+
+```text
+reports/judge_evaluation_report.json
+```
+
+The benchmark runner reuses compatible completed results and processes pending scenarios. It saves progress incrementally.
+
+**Note:** Real Gemini evaluation makes external API requests and may consume API quota. The RAG generation, conditional cascade judge calls, and independent judge benchmark can all consume quota.
 
 ## Project Limitations
 
@@ -374,14 +509,16 @@ Current implementation:
 - Uses heuristic grounding and unsupported-claim detection.
 - Uses an LLM judge whose evaluation is model-dependent.
 - Does not provide comprehensive semantic hallucination detection.
-- Evaluates a limited Golden Dataset.
+- Evaluates limited predefined datasets.
 - Uses a rule-based abstention detector.
 - Does not include production-scale load or adversarial testing.
+- Has not been validated against large-scale real-world customer conversations.
 
 ## Future Improvements
 
 - Implement semantic retrieval using embeddings.
 - Expand the Golden Dataset with more realistic scenarios.
+- Expand the independent LLM Judge benchmark.
 - Add adversarial prompt testing.
 - Introduce multilingual evaluation.
 - Improve semantic answer relevance and faithfulness evaluation.

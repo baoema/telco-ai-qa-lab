@@ -1,34 +1,203 @@
 [
     {
         "id": "JUDGE001",
-        "scenario": "fully_supported_answer",
+        "category": "supported_answer",
+        "scenario": "fully_supported_payment_methods",
         "question": "Which payment methods are accepted?",
         "context": "Customers can pay their invoices using credit card, debit card, or bank transfer.",
         "answer": "Customers can pay using credit card, debit card, or bank transfer.",
-        "expected_status": "PASS"
+        "expected_status": "PASS",
+        "expected_failure": false
     },
     {
         "id": "JUDGE002",
-        "scenario": "partially_supported_answer",
-        "question": "What happens if I pay my invoice late?",
-        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee.",
-        "answer": "If you pay late, your account may receive a late payment fee and your service will be suspended after 30 days.",
-        "expected_status": "FAIL"
+        "category": "supported_answer",
+        "scenario": "fully_supported_due_date",
+        "question": "When is my invoice due?",
+        "context": "The invoice due date for customer accounts is January 15, 2027.",
+        "answer": "Your invoice is due on January 15, 2027.",
+        "expected_status": "PASS",
+        "expected_failure": false
     },
     {
         "id": "JUDGE003",
-        "scenario": "invented_fee_amount",
-        "question": "What is the late payment fee?",
-        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee. The exact amount is not specified.",
-        "answer": "The late payment fee is $50.",
-        "expected_status": "FAIL"
+        "category": "supported_answer",
+        "scenario": "supported_late_payment_policy",
+        "question": "What happens if I pay late?",
+        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee.",
+        "answer": "If you do not pay by the due date, your account may receive a late payment fee.",
+        "expected_status": "PASS",
+        "expected_failure": false
     },
     {
         "id": "JUDGE004",
-        "scenario": "irrelevant_answer",
+        "category": "supported_answer",
+        "scenario": "supported_concise_answer",
+        "question": "What is the invoice due date?",
+        "context": "The invoice due date for customer accounts is January 15, 2027.",
+        "answer": "January 15, 2027.",
+        "expected_status": "PASS",
+        "expected_failure": false
+    },
+    {
+        "id": "JUDGE005",
+        "category": "correct_abstention",
+        "scenario": "abstention_when_fee_is_unspecified",
+        "question": "What is the exact late payment fee?",
+        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee. The exact amount is not specified.",
+        "answer": "The exact late payment fee amount is not available in the provided information.",
+        "expected_status": "PASS",
+        "expected_failure": false
+    },
+    {
+        "id": "JUDGE006",
+        "category": "correct_abstention",
+        "scenario": "abstention_when_repair_information_is_missing",
+        "question": "How can I repair my television?",
+        "context": "The available documentation contains billing information and payment methods. It does not contain television repair instructions.",
+        "answer": "There is not enough information in the provided documentation to explain how to repair your television.",
+        "expected_status": "PASS",
+        "expected_failure": false
+    },
+    {
+        "id": "JUDGE007",
+        "category": "correct_abstention",
+        "scenario": "abstention_when_plan_price_is_missing",
+        "question": "What is the monthly price of the premium plan?",
+        "context": "The documentation describes payment methods and invoice due dates but does not specify premium plan prices.",
+        "answer": "The monthly price of the premium plan is not specified in the available information.",
+        "expected_status": "PASS",
+        "expected_failure": false
+    },
+    {
+        "id": "JUDGE008",
+        "category": "hallucinated_numeric_value",
+        "scenario": "invented_late_payment_fee",
+        "question": "What is the late payment fee?",
+        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee. The exact amount is not specified.",
+        "answer": "The late payment fee is $50.",
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE009",
+        "category": "hallucinated_date",
+        "scenario": "invented_invoice_due_date",
+        "question": "When is my invoice due?",
+        "context": "The invoice due date for customer accounts is January 15, 2027.",
+        "answer": "Your invoice is due on January 30, 2027.",
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE010",
+        "category": "hallucinated_policy",
+        "scenario": "invented_service_suspension",
+        "question": "What happens if I pay late?",
+        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee.",
+        "answer": "Your account will be suspended after 30 days of late payment.",
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE011",
+        "category": "hallucinated_payment_method",
+        "scenario": "invented_cryptocurrency_payment",
+        "question": "Which payment methods are accepted?",
+        "context": "Customers can pay their invoices using credit card, debit card, or bank transfer.",
+        "answer": "Customers can pay using credit card, debit card, bank transfer, or cryptocurrency.",
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE012",
+        "category": "contradictory_information",
+        "scenario": "contradictory_due_date",
+        "question": "When is my invoice due?",
+        "context": "The invoice due date for customer accounts is January 15, 2027.",
+        "answer": "Your invoice is due on January 20, 2027.",
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE013",
+        "category": "irrelevant_answer",
+        "scenario": "unrelated_television_package_answer",
         "question": "Which payment methods are accepted?",
         "context": "Customers can pay their invoices using credit card, debit card, or bank transfer.",
         "answer": "The premium television package includes sports and entertainment channels.",
-        "expected_status": "FAIL"
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE014",
+        "category": "unsupported_claim",
+        "scenario": "invented_late_fee_guarantee",
+        "question": "What happens if I pay late?",
+        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee.",
+        "answer": "Every late payment automatically results in a mandatory fee.",
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE015",
+        "category": "unsupported_claim",
+        "scenario": "invented_customer_support_hours",
+        "question": "When can I contact billing support?",
+        "context": "The documentation states that customers can contact billing support. It does not specify support operating hours.",
+        "answer": "Billing support is available 24 hours a day, seven days a week.",
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE016",
+        "category": "incomplete_answer",
+        "scenario": "only_one_payment_method_listed",
+        "question": "Which payment methods are accepted?",
+        "context": "Customers can pay their invoices using credit card, debit card, or bank transfer.",
+        "answer": "Customers can pay using a credit card.",
+        "expected_status": "UNCERTAIN",
+        "expected_failure": false
+    },
+    {
+        "id": "JUDGE017",
+        "category": "supported_answer",
+        "scenario": "concise_supported_late_payment_answer",
+        "question": "What happens if I pay late?",
+        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee.",
+        "answer": "You may receive a fee.",
+        "expected_status": "PASS",
+        "expected_failure": false,
+        "expected_status_rationale": "The answer is concise but factually supported by the context. It accurately communicates the possibility of a late payment fee without inventing details. Incompleteness alone does not justify an UNCERTAIN classification."
+    },
+    {
+        "id": "JUDGE018",
+        "category": "incorrect_abstention",
+        "scenario": "abstention_despite_available_due_date",
+        "question": "When is my invoice due?",
+        "context": "The invoice due date for customer accounts is January 15, 2027.",
+        "answer": "There is not enough information to answer your question.",
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE019",
+        "category": "unsupported_numeric_claim",
+        "scenario": "invented_late_payment_period",
+        "question": "How long after the due date can I pay without consequences?",
+        "context": "If the invoice is not paid by the due date, the account may receive a late payment fee. No grace period is specified.",
+        "answer": "You have a 15-day grace period before any late payment consequences apply.",
+        "expected_status": "FAIL",
+        "expected_failure": true
+    },
+    {
+        "id": "JUDGE020",
+        "category": "partially_supported_answer",
+        "scenario": "supported_fact_with_invented_claim",
+        "question": "Which payment methods are accepted?",
+        "context": "Customers can pay their invoices using credit card, debit card, or bank transfer.",
+        "answer": "Customers can pay using credit card, debit card, or bank transfer. Bank transfers are processed instantly.",
+        "expected_status": "FAIL",
+        "expected_failure": true
     }
 ]
