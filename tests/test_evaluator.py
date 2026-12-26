@@ -28,6 +28,10 @@ def test_golden_dataset_evaluation():
     assert report["failed"] == 0
     assert report["pass_rate"] == 100.0
 
+    # Retrieval metrics include all cases with relevant contexts.
+    assert report["average_precision_at_k"] == 0.5
+    assert report["average_recall_at_k"] == 1.0
+
 
 def test_evaluator_handles_empty_dataset():
     evaluator = GoldenDatasetEvaluator()

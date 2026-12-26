@@ -266,33 +266,39 @@ class GoldenDatasetEvaluator:
             if total > 0 else 0
         )
 
-        supported_results = [
+        retrieval_results = [
             result
             for result, test_case in zip(results, dataset)
-            if test_case["should_answer"]
+            if test_case["relevant_contexts"]
         ]
 
-        metric_count = len(supported_results)
+        retrieval_count = len(retrieval_results)
 
         average_precision = (
             sum(
                 result["precision_at_k"]
-                for result in supported_results
-            ) / metric_count
-            if metric_count > 0 else 0
+                for result in retrieval_results
+            ) / retrieval_count
+            if retrieval_count > 0 else 0
         )
 
         average_recall = (
             sum(
                 result["recall_at_k"]
-                for result in supported_results
-            ) / metric_count
-            if metric_count > 0 else 0
+                for result in retrieval_results
+            ) / retrieval_count
+            if retrieval_count > 0 else 0
         )
+
+        answer_results = [
+            result
+            for result, test_case in zip(results, dataset)
+            if test_case["should_answer"]
+        ]
 
         grounding_results = [
             result["faithfulness"]
-            for result in supported_results
+            for result in answer_results
             if result["faithfulness"] is not None
         ]
 
