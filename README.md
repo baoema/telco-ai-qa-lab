@@ -330,12 +330,14 @@ Metrics depend on the predefined datasets and implemented evaluation rules. They
 
 | Metric | Result |
 |---|---:|
-| Total automated tests | 73 |
-| Passed | 73 |
+| Total automated tests | 81 |
+| Passed | 81 |
 | Failed | 0 |
-| Execution time | 1.18 seconds |
+| Chatbot package code coverage | 100% |
 
 The test suite covers retrieval, RAG behavior, heuristic evaluation, LLM judge behavior, cascade decisions, and real evaluator integration.
+
+All 81 automated tests pass. The complete `chatbot` package achieves 100% statement coverage. The evaluation package also has extensive test coverage, although executable runner scripts are not included in the unit-test coverage target.
 
 Tests involving external API behavior use mocks. The automated regression suite does not require Gemini credentials or consume API quota.
 
